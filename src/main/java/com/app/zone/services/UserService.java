@@ -4,15 +4,20 @@ import com.app.zone.dtos.LoginDTO;
 import com.app.zone.dtos.SignUpDTO;
 import com.app.zone.models.User;
 import com.app.zone.repositories.UserRepo;
+import com.app.zone.util.jwt;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 @Service
 public class UserService {
 
     private final UserRepo userRepo;
-
-    public UserService(UserRepo userRepo){
+    private final PasswordEncoder passwordEncoder;
+    private final jwt jt;
+    public UserService(UserRepo userRepo,PasswordEncoder passwordEncoder,jwt jt){
         this.userRepo = userRepo;
+        this.passwordEncoder = passwordEncoder;
+        this.jt=jt;
     }
 
     public String Signup(SignUpDTO dto){
@@ -24,7 +29,8 @@ public class UserService {
        user.setName(dto.getName());
        user.setEmail(dto.getEmail());
        user.setPhone(dto.getPhone());
-       user.setPassword(dto.getPassword());
+       user.setPassword(passwordEncoder.encode(dto.getPassword()));
+
 
        userRepo.save(user);
        return "user created successully";
@@ -40,10 +46,10 @@ public class UserService {
             return "User not found";
         }
 
-        if(!user.getPassword().equals(dto.getPassword())){
-            return "invalid password";
+       if (!passwordEncoder.matches(dto.getPassword(), user.getPassword())){
+            return "Wrong Credenctials";
         }
 
-        return "User Login Successfully";
+        return jt.generateToken(user.getEmail());
     }
 }
